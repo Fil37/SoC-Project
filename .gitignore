@@ -1,11 +1,55 @@
-# --- Dossiers spécifiques à Intel Quartus ---
+# Quartus : bases et sorties de compilation
 db/
 incremental_db/
 output_files/
-
-# On ignore aussi les fichiers de rapport individuels qui pourraient traîner
 *.rpt
 *.summary
 *.jdi
 *.done
 *.qws
+*.smsg
+*.sof
+*.pof
+*.bak
+*.tcl~
+PLLJ_PLLSPE_INFO.txt
+
+# Qsys / Platform Designer : tout est régénéré par « Generate HDL » à partir du .qsys
+nios_system/
+.qsys_edit/
+*.sopcinfo
+*.bsf
+*.cmp
+*.html
+*.spd
+*.ppf
+
+# Nios II : BSP, objets et fichiers de construction, régénérés par l'environnement Nios II EDS
+BSP/
+*_bsp/
+obj/
+*.o
+*.d
+*.a
+*.elf
+*.srec
+*.objdump
+*.map
+*.gdb
+*.mif
+*.hex
+*.ncf
+Makefile
+*.mk
+create-this-*
+
+# Eclipse
+.metadata/
+.settings/
+.project
+.cproject
+*.prefs
+
+# Fichiers temporaires d'Office et journaux
+~$*
+*.log
