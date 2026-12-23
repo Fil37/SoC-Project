@@ -1,6 +1,6 @@
 # Line follower : robot suiveur de ligne sur SoC FPGA
 
-Projet académique individuel du module SoC (Polytech Paris-Saclay, 5e année ET5, 2025-2026). Une carte **Terasic DE0-Nano (Cyclone IV E, EP4CE22F17C6)** pilote le robot **A-Cute Car** : un système Nios II construit sous Qsys lit 7 capteurs infrarouges et commande les deux moteurs, et un programme C bare-metal fait suivre la ligne au robot avec une régulation PID.
+Projet académique individuel du module SoC (Polytech Paris-Saclay, 5e année ET5, 2025-2026). Une carte **Terasic DE0-Nano (Cyclone IV E, EP4CE22F17C6)** pilote le robot **A-Cute Car** : un système Nios II construit sous Qsys, avec trois IP cores Avalon écrits pour ce projet (un registre 16 bits, la commande PWM des moteurs, puis la lecture des capteurs par l’ADC avec sa PLL), lit 7 capteurs infrarouges et commande les deux moteurs, et un programme C bare-metal fait suivre la ligne au robot avec une régulation PID.
 
 Le sujet du TP (`TP/TP_ROBOT_ET5_SOC_2025-2026.pdf`) visait, au-delà du suivi de ligne, la détection des intersections, une instruction spécialisée Nios II et l’exploration d’un labyrinthe. Ce dépôt s’arrête au suivi de ligne, réalisé par un PID plutôt que par les automates prévus.
 
@@ -23,18 +23,18 @@ Le top level `TPSoC.vhd` relie le système aux broches de la carte : moteurs (`M
 
 ### `pwm_component` : les moteurs (versions 4 à 5_1)
 
-- **Interface Avalon (écrite pour ce projet, `IP_Cores/PWM/pwm_avalon_interface.vhd`)** : un seul registre de 32 bits, relu tel qu’écrit, remis à 0 au reset. Bits 13 à 0 : moteur droit ; bits 27 à 14 : moteur gauche. Pour chaque moteur : bit 13 marche, bit 12 marche arrière, bits 11 à 0 durée haute en cycles.
-- **Générateur PWM (fourni par le cours, `IP_Cores/PWM/PWM_generation.vhd`)** : 16 kHz à partir de l’horloge de 50 MHz, soit 3125 cycles par période.
-- La version 4 passait par le registre `reg32` du tutoriel, qui ignorait le reset ; la version 4_1 le remplace par un registre avec reset asynchrone.
+- **Interface Avalon (`IP_Cores/PWM/pwm_avalon_interface.vhd`)** : un seul registre de 32 bits, relu tel qu’écrit, remis à 0 au reset. Bits 13 à 0 : moteur droit ; bits 27 à 14 : moteur gauche. Pour chaque moteur : bit 13 marche, bit 12 marche arrière, bits 11 à 0 durée haute en cycles.
+- **Générateur PWM (`IP_Cores/PWM/PWM_generation.vhd`)** : 16 kHz à partir de l’horloge de 50 MHz, soit 3125 cycles par période.
+- La version 4 passait par un registre `reg32` sur le modèle du tutoriel, qui ignorait le reset ; la version 4_1 le remplace par un registre avec reset asynchrone.
 
 ### `ADC_Core` : les capteurs de sol (versions 5 et 5_1)
 
-- **Interface Avalon (écrite pour ce projet, `IP_Cores/CapteurSol/interface_capteurs.vhd`)** : un seul registre.
+- **Interface Avalon (`IP_Cores/CapteurSol/interface_capteurs.vhd`)** : un seul registre.
   - En écriture : une valeur de 0 à 6 choisit un capteur dont on relit la mesure brute ; une valeur plus grande devient le seuil (8 bits, 128 au reset).
   - En lecture : la mesure brute du capteur choisi (8 bits, `data_ready` en bit 31), ou les 7 bits seuillés quand c’est le seuil qui a été écrit en dernier.
   - Elle instancie la PLL et transforme sa sortie à 2 kHz en une impulsion de capture : les 7 capteurs sont mesurés 2000 fois par seconde.
-- **Pilote de l’ADC LTC2308 en SPI avec seuillage (fourni par le cours, `capteurs_sol_seuil.vhd`)** : 8 conversions de 12 bits par balayage, gardées sur 8 bits ; un capteur vaut 1 quand sa mesure dépasse le seuil (ligne noire).
-- **PLL (fournie par le cours, `pll_2freqs.vhd`)** : 40 MHz et 2 kHz à partir de 50 MHz.
+- **Pilote de l’ADC LTC2308 en SPI avec seuillage (`capteurs_sol_seuil.vhd`)** : 8 conversions de 12 bits par balayage, gardées sur 8 bits ; un capteur vaut 1 quand sa mesure dépasse le seuil (ligne noire).
+- **PLL (`pll_2freqs.vhd`, générée avec l’assistant ALTPLL de Quartus)** : 40 MHz et 2 kHz à partir de 50 MHz.
 - `TPSoC.vhd` du même dossier est un banc d’essai matériel sans processeur : le seuil vient des interrupteurs et les capteurs seuillés s’affichent sur les LED.
 
 ### `reg16_component` : registre de démonstration (versions 3 à 5_1)
@@ -80,7 +80,7 @@ Autres programmes :
 ## Points connus
 
 - L’interface des capteurs donne au pilote de l’ADC l’horloge de 50 MHz, alors que la PLL fournit 40 MHz pour lui : l’horloge SPI dépasse donc les 40 MHz maximum du LTC2308. Le montage fonctionne, mais hors de la spécification du composant.
-- Dans le générateur PWM du cours, les lignes du moteur gauche sont commandées à l’inverse de celles du droit, et à l’arrêt ses deux lignes suivent le même signal ; une variante réécrite, `version4_1/SoC/PWM_generation.vhd`, n’est utilisée que par `Test_Robot_Hardcoded.vhd`.
+- Dans le générateur PWM, les lignes du moteur gauche sont commandées à l’inverse de celles du droit, et à l’arrêt ses deux lignes suivent le même signal ; une variante réécrite, `version4_1/SoC/PWM_generation.vhd`, n’est utilisée que par `Test_Robot_Hardcoded.vhd`.
 - `reg16` et `reg32` ne tiennent pas compte du reset.
 - Les fichiers `.qsf` des versions 4 et 5 désignent une entité principale autre que `TPSoC`, et `DRAM_CLK` n’est pas relié en version 4_1.
 
@@ -96,7 +96,7 @@ La compilation complète n’a pas été vérifiée dans un environnement reprod
 
 ## Documents
 
-`TP/` contient le sujet, les supports des séances 2 et 3 (avec les fichiers VHDL fournis par le cours), la présentation du robot, le questionnaire `controle_franck_ESSOME.txt` et les manuels de la DE0-Nano, du robot et des outils Altera.
+`TP/` contient le sujet, les supports des séances 2 et 3 (avec une copie des fichiers VHDL des séances), la présentation du robot, le questionnaire `controle_franck_ESSOME.txt` et les manuels de la DE0-Nano, du robot et des outils Altera.
 
 ## Technologies
 
